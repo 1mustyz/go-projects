@@ -65,16 +65,89 @@ func CountTasks() int {
 	return len(tasks)
 }
 
+func FindTask(id int) *Task {
+
+	for i := range tasks {
+		if tasks[i].ID == id {
+			return &tasks[i]
+		}
+	}
+
+	return nil
+
+}
+
+func CompleteTask(id int) bool {
+	task := FindTask(id)
+	if task == nil {
+		return false
+	}
+	task.Completed = true
+
+	return true
+}
+
+func UncompleteTask(id int) bool {
+	task := FindTask(id)
+	if task == nil {
+		return false
+	}
+	task.Completed = false
+
+	return true
+}
+
+func CountCompletedTasks() int {
+	count := 0
+
+	for _, task := range tasks {
+		if task.Completed {
+			count++
+		}
+	}
+
+	return count
+}
+
+func CountPendingTasks() int {
+	count := 0
+
+	for _, task := range tasks {
+		if !task.Completed {
+			count++
+		}
+	}
+
+	return count
+}
+
 func main() {
 	AddTask("Learn Go", "Practice structs and slices", PriorityHigh)
 
 	AddTask("Read a book", "Read 20 pages", PriorityLow)
 
-	lastTask := AddTask("Build a project", "Yam", PriorityMedium)
-
-	ListTasks()
-	fmt.Println(lastTask)
+	AddTask("Build a project", "Yam", PriorityMedium)
 
 	numOfTask := CountTasks()
 	fmt.Println("number of task:", numOfTask)
+
+	task := FindTask(2)
+
+	if task != nil {
+		fmt.Println(task.Title)
+	} else {
+		fmt.Println("Task not found")
+	}
+
+	CompleteTask(2)
+	CompleteTask(3)
+
+	completeTaskCount := CountCompletedTasks()
+	pendingTask := CountPendingTasks()
+
+	fmt.Println("Completed Task:", completeTaskCount)
+	fmt.Println("Pending Task:", pendingTask)
+
+	ListTasks()
+
 }
