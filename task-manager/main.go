@@ -1,6 +1,10 @@
 package main
 
-import "fmt"
+import (
+	"errors"
+	"fmt"
+	"strings"
+)
 
 type Task struct {
 	ID          int
@@ -23,7 +27,26 @@ var nextID = 1
 var tasks []Task
 
 // function to add new task
-func AddTask(title, description, priority string) Task {
+func AddTask(title, description, priority string) (Task, error) {
+	// errTitle := ValidateTitle(title)
+	// errPriority := ValidatePriority(priority)
+
+	// if errTitle != nil {
+	// 	return Task{}, errTitle
+	// }
+
+	// if errPriority != nil {
+	// 	return Task{}, errPriority
+
+	// }
+
+	if err := ValidateTitle(title); err != nil {
+		return Task{}, err
+	}
+
+	if err := ValidatePriority(priority); err != nil {
+		return Task{}, err
+	}
 
 	task := Task{
 		ID:          nextID,
@@ -39,7 +62,7 @@ func AddTask(title, description, priority string) Task {
 	// Increment task ID
 	nextID++
 
-	return task
+	return task, nil
 }
 
 // List task
@@ -77,24 +100,24 @@ func FindTask(id int) *Task {
 
 }
 
-func CompleteTask(id int) bool {
+func CompleteTask(id int) error {
 	task := FindTask(id)
 	if task == nil {
-		return false
+		return fmt.Errorf("task with ID %d not found", id)
 	}
 	task.Completed = true
 
-	return true
+	return nil
 }
 
-func UncompleteTask(id int) bool {
+func UncompleteTask(id int) error {
 	task := FindTask(id)
 	if task == nil {
-		return false
+		return fmt.Errorf("task with ID %d not found", id)
 	}
 	task.Completed = false
 
-	return true
+	return nil
 }
 
 func CountCompletedTasks() int {
@@ -121,29 +144,38 @@ func CountPendingTasks() int {
 	return count
 }
 
-func UpdateTask(id int, title, description, priority string) bool {
+func UpdateTask(id int, title, description, priority string) error {
 	task := FindTask(id)
+
 	if task == nil {
-		return false
+		return fmt.Errorf("task with ID %d not found", id)
+	}
+
+	if err := ValidateTitle(title); err != nil {
+		return err
+	}
+
+	if err := ValidatePriority(priority); err != nil {
+		return err
 	}
 
 	task.Title = title
 	task.Description = description
 	task.Priority = priority
 
-	return true
+	return nil
 }
 
-func DeleteTask(id int) bool {
+func DeleteTask(id int) error {
 
 	for i, task := range tasks {
 		if task.ID == id {
 			tasks = append(tasks[:i], tasks[i+1:]...)
-			return true
+			return nil
 		}
 	}
 
-	return false
+	return fmt.Errorf("task with ID %d not found", id)
 }
 
 func DeleteCompletedTask() int {
@@ -173,8 +205,27 @@ func FilterTasksByPriority(priority string) []Task {
 	return filter
 }
 
+func ValidateTitle(title string) error {
+	str := strings.TrimSpace(title)
+
+	if len(str) == 0 {
+		return errors.New("Title cannot be empty")
+	}
+
+	return nil
+}
+
+func ValidatePriority(priority string) error {
+	if priority != PriorityHigh && priority != PriorityMedium && priority != PriorityLow {
+		return errors.New("invalid priority")
+	}
+
+	return nil
+}
+
 func main() {
-	AddTask("Learn Go", "Practice structs and slices", PriorityHigh)
+	newTask, err := AddTask("", "Practice structs and slices", PriorityHigh)
+	fmt.Println("New task:", newTask, err)
 
 	AddTask("Read a book", "Read 20 pages", PriorityLow)
 
@@ -210,6 +261,8 @@ func main() {
 	filter := FilterTasksByPriority(PriorityMedium)
 	fmt.Println("Filtered Task:", filter)
 
-	ListTasks()
+	fmt.Println("Validation:", ValidatePriority(PriorityHigh))
+
+	// ListTasks()
 
 }
