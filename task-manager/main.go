@@ -121,6 +121,58 @@ func CountPendingTasks() int {
 	return count
 }
 
+func UpdateTask(id int, title, description, priority string) bool {
+	task := FindTask(id)
+	if task == nil {
+		return false
+	}
+
+	task.Title = title
+	task.Description = description
+	task.Priority = priority
+
+	return true
+}
+
+func DeleteTask(id int) bool {
+
+	for i, task := range tasks {
+		if task.ID == id {
+			tasks = append(tasks[:i], tasks[i+1:]...)
+			return true
+		}
+	}
+
+	return false
+}
+
+func DeleteCompletedTask() int {
+	remaining := tasks[:0] // empty, but reuses the same array
+
+	for _, task := range tasks {
+		if !task.Completed {
+			remaining = append(remaining, task)
+		}
+	}
+
+	count := len(tasks) - len(remaining)
+	tasks = remaining
+
+	return count
+}
+
+func FilterTasksByPriority(priority string) []Task {
+	var filter []Task
+
+	for _, task := range tasks {
+		if task.Priority == priority {
+			filter = append(filter, task)
+		}
+	}
+
+	return filter
+}
+
 func main() {
 	AddTask("Learn Go", "Practice structs and slices", PriorityHigh)
 
@@ -147,6 +199,16 @@ func main() {
 
 	fmt.Println("Completed Task:", completeTaskCount)
 	fmt.Println("Pending Task:", pendingTask)
+
+	UpdateTask(
+		2,
+		"Read Go documentation",
+		"Study slice manipulation",
+		PriorityHigh,
+	)
+
+	filter := FilterTasksByPriority(PriorityMedium)
+	fmt.Println("Filtered Task:", filter)
 
 	ListTasks()
 
