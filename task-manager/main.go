@@ -125,15 +125,8 @@ func (m *TaskManager) CountCompletedTasks() int {
 }
 
 func (m *TaskManager) CountPendingTasks() int {
-	count := 0
+	return m.CountTasks() - m.CountCompletedTasks()
 
-	for _, task := range m.tasks {
-		if !task.Completed {
-			count++
-		}
-	}
-
-	return count
 }
 
 func (m *TaskManager) UpdateTask(id int, title, description, priority string) error {
@@ -170,7 +163,7 @@ func (m *TaskManager) DeleteTask(id int) error {
 	return fmt.Errorf("task with ID %d not found", id)
 }
 
-func (m *TaskManager) DeleteCompletedTask() int {
+func (m *TaskManager) DeleteCompletedTasks() int {
 	remaining := m.tasks[:0] // empty, but reuses the same array
 
 	for _, task := range m.tasks {
