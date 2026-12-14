@@ -14,31 +14,19 @@ type Task struct {
 	Priority    string
 }
 
+type TaskManager struct {
+	tasks  []Task
+	nextID int
+}
+
 const (
 	PriorityLow    = "LOW"
 	PriorityMedium = "MEDIUM"
 	PriorityHigh   = "HIGH"
 )
 
-// This variable keeps tracks of task ID as we keep creating new once
-var nextID = 1
-
-// List of task using slice
-var tasks []Task
-
 // function to add new task
-func AddTask(title, description, priority string) (Task, error) {
-	// errTitle := ValidateTitle(title)
-	// errPriority := ValidatePriority(priority)
-
-	// if errTitle != nil {
-	// 	return Task{}, errTitle
-	// }
-
-	// if errPriority != nil {
-	// 	return Task{}, errPriority
-
-	// }
+func (m *TaskManager) AddTask(title, description, priority string) (Task, error) {
 
 	if err := ValidateTitle(title); err != nil {
 		return Task{}, err
@@ -49,7 +37,7 @@ func AddTask(title, description, priority string) (Task, error) {
 	}
 
 	task := Task{
-		ID:          nextID,
+		ID:          m.nextID,
 		Title:       title,
 		Description: description,
 		Completed:   false,
@@ -57,23 +45,23 @@ func AddTask(title, description, priority string) (Task, error) {
 	}
 
 	// Add a new task
-	tasks = append(tasks, task)
+	m.tasks = append(m.tasks, task)
 
 	// Increment task ID
-	nextID++
+	m.nextID++
 
 	return task, nil
 }
 
 // List task
-func ListTasks() {
+func (m *TaskManager) ListTasks() {
 
-	if len(tasks) == 0 {
+	if len(m.tasks) == 0 {
 		fmt.Println("No task has been added yet")
 		return
 	}
 
-	for _, task := range tasks {
+	for _, task := range m.tasks {
 		fmt.Println("ID:", task.ID)
 		fmt.Println("Title:", task.Title)
 		fmt.Println("Description:", task.Description)
@@ -84,15 +72,19 @@ func ListTasks() {
 
 }
 
-func CountTasks() int {
-	return len(tasks)
+func (m *TaskManager) CountTasks() int {
+	return len(m.tasks)
 }
 
-func FindTask(id int) *Task {
+// (m *TaskManager) is a pointer receiver
+// Pointer receiver receives the address
+// Value receiver makes a copy
 
-	for i := range tasks {
-		if tasks[i].ID == id {
-			return &tasks[i]
+func (m *TaskManager) FindTask(id int) *Task {
+
+	for i := range m.tasks {
+		if m.tasks[i].ID == id {
+			return &m.tasks[i]
 		}
 	}
 
@@ -100,8 +92,8 @@ func FindTask(id int) *Task {
 
 }
 
-func CompleteTask(id int) error {
-	task := FindTask(id)
+func (m *TaskManager) CompleteTask(id int) error {
+	task := m.FindTask(id)
 	if task == nil {
 		return fmt.Errorf("task with ID %d not found", id)
 	}
@@ -110,8 +102,8 @@ func CompleteTask(id int) error {
 	return nil
 }
 
-func UncompleteTask(id int) error {
-	task := FindTask(id)
+func (m *TaskManager) UncompleteTask(id int) error {
+	task := m.FindTask(id)
 	if task == nil {
 		return fmt.Errorf("task with ID %d not found", id)
 	}
@@ -120,10 +112,10 @@ func UncompleteTask(id int) error {
 	return nil
 }
 
-func CountCompletedTasks() int {
+func (m *TaskManager) CountCompletedTasks() int {
 	count := 0
 
-	for _, task := range tasks {
+	for _, task := range m.tasks {
 		if task.Completed {
 			count++
 		}
@@ -132,10 +124,10 @@ func CountCompletedTasks() int {
 	return count
 }
 
-func CountPendingTasks() int {
+func (m *TaskManager) CountPendingTasks() int {
 	count := 0
 
-	for _, task := range tasks {
+	for _, task := range m.tasks {
 		if !task.Completed {
 			count++
 		}
@@ -144,8 +136,8 @@ func CountPendingTasks() int {
 	return count
 }
 
-func UpdateTask(id int, title, description, priority string) error {
-	task := FindTask(id)
+func (m *TaskManager) UpdateTask(id int, title, description, priority string) error {
+	task := m.FindTask(id)
 
 	if task == nil {
 		return fmt.Errorf("task with ID %d not found", id)
@@ -166,11 +158,11 @@ func UpdateTask(id int, title, description, priority string) error {
 	return nil
 }
 
-func DeleteTask(id int) error {
+func (m *TaskManager) DeleteTask(id int) error {
 
-	for i, task := range tasks {
+	for i, task := range m.tasks {
 		if task.ID == id {
-			tasks = append(tasks[:i], tasks[i+1:]...)
+			m.tasks = append(m.tasks[:i], m.tasks[i+1:]...)
 			return nil
 		}
 	}
@@ -178,25 +170,25 @@ func DeleteTask(id int) error {
 	return fmt.Errorf("task with ID %d not found", id)
 }
 
-func DeleteCompletedTask() int {
-	remaining := tasks[:0] // empty, but reuses the same array
+func (m *TaskManager) DeleteCompletedTask() int {
+	remaining := m.tasks[:0] // empty, but reuses the same array
 
-	for _, task := range tasks {
+	for _, task := range m.tasks {
 		if !task.Completed {
 			remaining = append(remaining, task)
 		}
 	}
 
-	count := len(tasks) - len(remaining)
-	tasks = remaining
+	count := len(m.tasks) - len(remaining)
+	m.tasks = remaining
 
 	return count
 }
 
-func FilterTasksByPriority(priority string) []Task {
+func (m *TaskManager) FilterTasksByPriority(priority string) []Task {
 	var filter []Task
 
-	for _, task := range tasks {
+	for _, task := range m.tasks {
 		if task.Priority == priority {
 			filter = append(filter, task)
 		}
@@ -223,46 +215,77 @@ func ValidatePriority(priority string) error {
 	return nil
 }
 
-func main() {
-	newTask, err := AddTask("", "Practice structs and slices", PriorityHigh)
-	fmt.Println("New task:", newTask, err)
-
-	AddTask("Read a book", "Read 20 pages", PriorityLow)
-
-	AddTask("Build a project", "Yam", PriorityMedium)
-
-	numOfTask := CountTasks()
-	fmt.Println("number of task:", numOfTask)
-
-	task := FindTask(2)
-
-	if task != nil {
-		fmt.Println(task.Title)
-	} else {
-		fmt.Println("Task not found")
+func NewTaskManager() *TaskManager {
+	return &TaskManager{
+		tasks:  []Task{},
+		nextID: 1,
 	}
+}
 
-	CompleteTask(2)
-	CompleteTask(3)
+func main() {
 
-	completeTaskCount := CountCompletedTasks()
-	pendingTask := CountPendingTasks()
+	personal := NewTaskManager()
+	work := NewTaskManager()
 
-	fmt.Println("Completed Task:", completeTaskCount)
-	fmt.Println("Pending Task:", pendingTask)
-
-	UpdateTask(
-		2,
-		"Read Go documentation",
-		"Study slice manipulation",
+	// Add personal tasks
+	_, err := personal.AddTask(
+		"Learn Go",
+		"Practice methods",
 		PriorityHigh,
 	)
 
-	filter := FilterTasksByPriority(PriorityMedium)
-	fmt.Println("Filtered Task:", filter)
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
 
-	fmt.Println("Validation:", ValidatePriority(PriorityHigh))
+	_, err = personal.AddTask(
+		"Read a book",
+		"Read 20 pages",
+		PriorityLow,
+	)
 
-	// ListTasks()
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	// Add work tasks
+	_, err = work.AddTask(
+		"Build an API",
+		"Implement endpoints",
+		PriorityHigh,
+	)
+
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	// Complete a personal task
+	if err := personal.CompleteTask(1); err != nil {
+		fmt.Println(err)
+	}
+
+	fmt.Println("Personal tasks:", personal.CountTasks())
+	fmt.Println("Work tasks:", work.CountTasks())
+
+	fmt.Println("Personal completed:", personal.CountCompletedTasks())
+	fmt.Println("Work completed:", work.CountCompletedTasks())
+
+	fmt.Println("\nPersonal task manager:")
+	personal.ListTasks()
+
+	fmt.Println("\nWork task manager:")
+	work.ListTasks()
+
+	// Delete a task from the personal manager
+	if err := personal.DeleteTask(1); err != nil {
+		fmt.Println(err)
+	}
+
+	fmt.Println("\nAfter deletion:")
+	fmt.Println("Personal tasks:", personal.CountTasks())
+	fmt.Println("Work tasks:", work.CountTasks())
 
 }
