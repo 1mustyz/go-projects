@@ -3,15 +3,38 @@ package task
 import "fmt"
 
 type TaskManager struct {
-	tasks  []Task
-	nextID int
+	tasks   []Task
+	nextID  int
+	storage Storage
 }
 
-func NewTaskManager() *TaskManager {
+func NewTaskManager(storage Storage) *TaskManager {
 	return &TaskManager{
-		tasks:  []Task{},
-		nextID: 1,
+		tasks:   []Task{},
+		nextID:  1,
+		storage: storage,
 	}
+}
+
+func (m *TaskManager) SaveTasks() error {
+
+	return m.storage.Save(TaskManagerData{
+		Tasks:  m.tasks,
+		NextID: m.nextID,
+	})
+}
+
+func (m *TaskManager) LoadTasks() error {
+
+	data, err := m.storage.Load()
+	if err != nil {
+		return err
+	}
+
+	m.tasks = data.Tasks
+	m.nextID = data.NextID
+
+	return nil
 }
 
 // function to add new task
