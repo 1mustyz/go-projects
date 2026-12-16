@@ -1,0 +1,19 @@
+{
+ "tasks": [
+  {
+   "id": 1,
+   "title": "Learn Go",
+   "description": "Practice JSON serialization",
+   "completed": true,
+   "priority": "HIGH"
+  },
+  {
+   "id": 2,
+   "title": "Read a book",
+   "description": "Read 20 pages",
+   "completed": false,
+   "priority": "LOW"
+  }
+ ],
+ "next_id": 4
+}

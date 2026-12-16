@@ -1,22 +1,30 @@
 package main
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 )
 
 type Task struct {
-	ID          int
-	Title       string
-	Description string
-	Completed   bool
-	Priority    string
+	ID          int    `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Completed   bool   `json:"completed"`
+	Priority    string `json:"priority"`
 }
 
 type TaskManager struct {
 	tasks  []Task
 	nextID int
+}
+
+// Purpose of this struct is for exported fields
+type TaskManagerData struct {
+	Tasks  []Task `json:"tasks"`
+	NextID int    `json:"next_id"`
 }
 
 const (
@@ -208,6 +216,45 @@ func ValidatePriority(priority string) error {
 	return nil
 }
 
+func (m *TaskManager) SaveTasks(filename string) error {
+
+	dataToSave := TaskManagerData{
+		Tasks:  m.tasks,
+		NextID: m.nextID,
+	}
+
+	data, err := json.MarshalIndent(dataToSave, "", " ")
+
+	if err != nil {
+		return fmt.Errorf("failed to serialize tasks: %w", err)
+	}
+
+	if err := os.WriteFile(filename, data, 0644); err != nil {
+		return fmt.Errorf("failed to save tasks: %w", err)
+	}
+
+	return nil
+}
+
+func (m *TaskManager) LoadTasks(filename string) error {
+	rawData, err := os.ReadFile(filename)
+
+	if err != nil {
+		return fmt.Errorf("failed to read tasks file: %w", err)
+	}
+
+	var data TaskManagerData
+
+	if err := json.Unmarshal(rawData, &data); err != nil {
+		return fmt.Errorf("failed to decode tasks: %w", err)
+	}
+
+	m.tasks = data.Tasks
+	m.nextID = data.NextID
+
+	return nil
+}
+
 func NewTaskManager() *TaskManager {
 	return &TaskManager{
 		tasks:  []Task{},
@@ -217,13 +264,11 @@ func NewTaskManager() *TaskManager {
 
 func main() {
 
-	personal := NewTaskManager()
-	work := NewTaskManager()
+	manager := NewTaskManager()
 
-	// Add personal tasks
-	_, err := personal.AddTask(
+	_, err := manager.AddTask(
 		"Learn Go",
-		"Practice methods",
+		"Practice JSON serialization",
 		PriorityHigh,
 	)
 
@@ -232,7 +277,7 @@ func main() {
 		return
 	}
 
-	_, err = personal.AddTask(
+	_, err = manager.AddTask(
 		"Read a book",
 		"Read 20 pages",
 		PriorityLow,
@@ -243,10 +288,58 @@ func main() {
 		return
 	}
 
-	// Add work tasks
-	_, err = work.AddTask(
-		"Build an API",
-		"Implement endpoints",
+	_, err = manager.AddTask(
+		"Learn Docker",
+		"Practice containers",
+		PriorityMedium,
+	)
+
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	if err := manager.CompleteTask(1); err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	// Delete task 3 to test ID persistence.
+	if err := manager.DeleteTask(3); err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	// Save tasks to disk.
+	if err := manager.SaveTasks("tasks.json"); err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	fmt.Println("Tasks saved successfully")
+
+	// Create a completely new manager.
+	restored := NewTaskManager()
+
+	fmt.Println("Before loading:", restored.CountTasks())
+
+	// Restore tasks from disk.
+	if err := restored.LoadTasks("tasks.json"); err != nil {
+		fmt.Println(err)
+		return
+	}
+
+	fmt.Println("Tasks loaded successfully")
+	fmt.Println("After loading:", restored.CountTasks())
+	fmt.Println("Completed:", restored.CountCompletedTasks())
+	fmt.Println("Pending:", restored.CountPendingTasks())
+
+	restored.ListTasks()
+
+	// Verify that nextID was restored correctly.
+	task, err := restored.AddTask(
+		"Learn testing",
+		"Write unit tests",
 		PriorityHigh,
 	)
 
@@ -255,30 +348,6 @@ func main() {
 		return
 	}
 
-	// Complete a personal task
-	if err := personal.CompleteTask(1); err != nil {
-		fmt.Println(err)
-	}
-
-	fmt.Println("Personal tasks:", personal.CountTasks())
-	fmt.Println("Work tasks:", work.CountTasks())
-
-	fmt.Println("Personal completed:", personal.CountCompletedTasks())
-	fmt.Println("Work completed:", work.CountCompletedTasks())
-
-	fmt.Println("\nPersonal task manager:")
-	personal.ListTasks()
-
-	fmt.Println("\nWork task manager:")
-	work.ListTasks()
-
-	// Delete a task from the personal manager
-	if err := personal.DeleteTask(1); err != nil {
-		fmt.Println(err)
-	}
-
-	fmt.Println("\nAfter deletion:")
-	fmt.Println("Personal tasks:", personal.CountTasks())
-	fmt.Println("Work tasks:", work.CountTasks())
+	fmt.Println("New task ID:", task.ID)
 
 }

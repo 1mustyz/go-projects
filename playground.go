@@ -2,38 +2,36 @@ package main
 
 import (
 	"fmt"
-	"strings"
+	"os"
 )
 
 type Task struct {
-	ID          int
-	Title       string
-	Description string
-	Completed   bool
-	Priority    string
+	ID          int    `json:"id"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Completed   bool   `json:"completed"`
+	Priority    string `json:"priority"`
 }
 
 func main() {
-	s := []int{1, 2, 3, 4, 5}
-	t := s
+	data := []byte("Hello, Go!")
 
-	t[0] = 7
+	err := os.WriteFile("example.txt", data, 0644)
 
-	fmt.Println(s)
-	fmt.Println(t)
-
-	task := Task{
-		ID:        1,
-		Title:     "Learn Go",
-		Completed: false,
+	if err != nil {
+		fmt.Println(err)
+		return
 	}
 
-	anotherTask := task
+	fmt.Println("File saved successfully")
 
-	anotherTask.Completed = true
+	data1, err := os.ReadFile("example.txt")
 
-	str := strings.TrimSpace("fjfjfj")
+	if err != nil {
+		fmt.Println(err)
+		return
+	}
 
-	fmt.Println(len(str))
+	fmt.Println(string(data1))
 
 }
