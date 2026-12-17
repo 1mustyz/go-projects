@@ -10,41 +10,45 @@ import (
 func ParseCommand(args []string) (string, []string, error) {
 	// Your implementation
 
-	if len(os.Args) < 2 {
+	if len(args) < 2 {
 		return "", nil, errors.New("No commad passed")
 	}
 
-	command := os.Args[1]
-	arguments := os.Args[2:]
+	command := args[1]
+	arguments := args[2:]
 
 	return command, arguments, nil
 
 }
 
 func ParseTaskID(value string) (int, error) {
-	// Your implementation
-	newValue, err := strconv.Atoi(value)
+	id, err := strconv.Atoi(value)
+
 	if err != nil {
-		return 0, errors.New("value is not a number")
+		return 0, fmt.Errorf("invalid task ID %q: %w", value, err)
 	}
-	if newValue < 1 {
-		return 0, errors.New("not a valid value")
+
+	if id < 1 {
+		return 0, errors.New("task ID must be a positive integer")
 	}
-	return newValue, nil
+
+	return id, nil
 }
 
 func HandleAdd(args []string) error {
 
 	if len(args) != 3 {
-		return errors.New("wrong args")
+		return errors.New(
+			"usage: add <title> <description> <priority>",
+		)
 	}
 	title := args[0]
 	description := args[1]
 	priority := args[2]
 
-	fmt.Println("Title: ", title)
-	fmt.Println("Description: ", description)
-	fmt.Println("Priority: ", priority)
+	fmt.Println("Title:", title)
+	fmt.Println("Description:", description)
+	fmt.Println("Priority:", priority)
 
 	return nil
 
@@ -53,7 +57,7 @@ func HandleAdd(args []string) error {
 func HandleComplete(args []string) error {
 
 	if len(args) != 1 {
-		return errors.New("wrong args")
+		return errors.New("usage: complete <id>")
 	}
 
 	id, err := ParseTaskID(args[0])
