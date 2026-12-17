@@ -1,79 +1,91 @@
 package main
 
 import (
+	"errors"
 	"fmt"
-
-	"task-manager/task"
+	"os"
+	"strconv"
 )
 
-func testStorage(name string, storage task.Storage) {
-	fmt.Println("\nTesting:", name)
+func ParseCommand(args []string) (string, []string, error) {
+	// Your implementation
 
-	manager := task.NewTaskManager(storage)
+	if len(os.Args) < 2 {
+		return "", nil, errors.New("No commad passed")
+	}
 
-	_, err := manager.AddTask(
-		"Learn Go",
-		"Practice dependency injection",
-		task.PriorityHigh,
-	)
+	command := os.Args[1]
+	arguments := os.Args[2:]
 
+	return command, arguments, nil
+
+}
+
+func ParseTaskID(value string) (int, error) {
+	// Your implementation
+	newValue, err := strconv.Atoi(value)
 	if err != nil {
-		fmt.Println(err)
-		return
+		return 0, errors.New("value is not a number")
+	}
+	if newValue < 1 {
+		return 0, errors.New("not a valid value")
+	}
+	return newValue, nil
+}
+
+func HandleAdd(args []string) error {
+
+	if len(args) != 3 {
+		return errors.New("wrong args")
+	}
+	title := args[0]
+	description := args[1]
+	priority := args[2]
+
+	fmt.Println("Title: ", title)
+	fmt.Println("Description: ", description)
+	fmt.Println("Priority: ", priority)
+
+	return nil
+
+}
+
+func HandleComplete(args []string) error {
+
+	if len(args) != 1 {
+		return errors.New("wrong args")
 	}
 
-	_, err = manager.AddTask(
-		"Learn testing",
-		"Practice storage interfaces",
-		task.PriorityMedium,
-	)
-
+	id, err := ParseTaskID(args[0])
 	if err != nil {
-		fmt.Println(err)
-		return
+		return err
 	}
 
-	if err := manager.CompleteTask(1); err != nil {
-		fmt.Println(err)
-		return
-	}
+	fmt.Println("ID: ", id)
 
-	if err := manager.SaveTasks(); err != nil {
-		fmt.Println(err)
-		return
-	}
-
-	fmt.Println("Tasks saved successfully")
-
-	restored := task.NewTaskManager(storage)
-
-	if err := restored.LoadTasks(); err != nil {
-		fmt.Println(err)
-		return
-	}
-
-	fmt.Println("Restored tasks:", restored.CountTasks())
-	fmt.Println("Completed:", restored.CountCompletedTasks())
-	fmt.Println("Pending:", restored.CountPendingTasks())
-
-	newTask, err := restored.AddTask(
-		"Build CLI",
-		"Prepare for Stage 8",
-		task.PriorityLow,
-	)
-
-	if err != nil {
-		fmt.Println(err)
-		return
-	}
-
-	fmt.Println("New task ID:", newTask.ID)
+	return nil
 }
 
 func main() {
-	jsonStorage := task.NewJSONStorage("test_tasks.json")
-	memoryStorage := task.NewMemoryStorage()
+	command, arguments, err := ParseCommand(os.Args)
 
-	testStorage("JSON Storage", jsonStorage)
-	testStorage("Memory Storage", memoryStorage)
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
+	}
+
+	fmt.Println("Command:", command)
+
+	if command == "add" {
+		err = HandleAdd(arguments)
+	} else if command == "complete" {
+		err = HandleComplete(arguments)
+	} else {
+		fmt.Println("Unknown command:", command)
+		return
+	}
+
+	if err != nil {
+		fmt.Println("Error:", err)
+	}
 }
