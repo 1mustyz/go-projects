@@ -11,7 +11,7 @@ func ParseCommand(args []string) (string, []string, error) {
 	// Your implementation
 
 	if len(args) < 2 {
-		return "", nil, errors.New("No commad passed")
+		return "", nil, errors.New("no command provided")
 	}
 
 	command := args[1]
@@ -70,6 +70,100 @@ func HandleComplete(args []string) error {
 	return nil
 }
 
+func HandleDelete(args []string) error {
+
+	if len(args) != 1 {
+		return errors.New("usage: delete <id>")
+	}
+
+	id, err := ParseTaskID(args[0])
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("Delete ID: ", id)
+
+	return nil
+}
+
+func HandleUncomplete(args []string) error {
+	if len(args) != 1 {
+		return errors.New("usage: uncomplete <id>")
+	}
+
+	id, err := ParseTaskID(args[0])
+	if err != nil {
+		return err
+	}
+
+	fmt.Println("Uncomplete ID: ", id)
+
+	return nil
+}
+
+func HandleStats(args []string) error {
+	if len(args) != 0 {
+		return errors.New("usage: stats")
+	}
+
+	fmt.Println("Displaying task statistics")
+
+	return nil
+}
+
+func HandleList(args []string) error {
+	if len(args) != 0 {
+		return errors.New("usage: list")
+	}
+
+	fmt.Println("Listing all tasks")
+
+	return nil
+}
+
+func HandleHelp(args []string) error {
+	if len(args) > 1 {
+		return errors.New("usage: zero arg required")
+	}
+
+	fmt.Println(`Task Manager CLI
+
+Available commands:
+
+  add <title> <description> <priority>
+  list
+  complete <id>
+  uncomplete <id>
+  delete <id>
+  stats
+  help`)
+
+	return nil
+}
+
+func ExecuteCommand(command string, args []string) error {
+	switch command {
+	case "add":
+		return HandleAdd(args)
+
+	case "complete":
+		return HandleComplete(args)
+
+	case "delete":
+		return HandleDelete(args)
+
+	case "uncomplete":
+		return HandleUncomplete(args)
+
+	case "stats":
+		return HandleStats(args)
+	case "help":
+		return HandleHelp(args)
+	default:
+		return fmt.Errorf("unknown command: %s", command)
+	}
+}
+
 func main() {
 	command, arguments, err := ParseCommand(os.Args)
 
@@ -78,18 +172,7 @@ func main() {
 		return
 	}
 
-	fmt.Println("Command:", command)
-
-	if command == "add" {
-		err = HandleAdd(arguments)
-	} else if command == "complete" {
-		err = HandleComplete(arguments)
-	} else {
-		fmt.Println("Unknown command:", command)
-		return
-	}
-
-	if err != nil {
+	if err := ExecuteCommand(command, arguments); err != nil {
 		fmt.Println("Error:", err)
 	}
 }
