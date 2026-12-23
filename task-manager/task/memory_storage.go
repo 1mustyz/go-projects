@@ -1,27 +1,25 @@
 package task
 
-import "errors"
+import "sync"
 
 type MemoryStorage struct {
+	mu    sync.Mutex
 	data  TaskManagerData
 	saved bool
 }
 
 var _ Storage = (*MemoryStorage)(nil)
-var ErrNoSavedData = errors.New("no saved data")
 
 func NewMemoryStorage() *MemoryStorage {
 	return &MemoryStorage{}
 }
 
 func (s *MemoryStorage) Save(data TaskManagerData) error {
-
-	copiedTasks := make([]Task, len(data.Tasks))
-
-	copy(copiedTasks, data.Tasks)
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
 	s.data = TaskManagerData{
-		Tasks:  copiedTasks,
+		Tasks:  copyTasks(data.Tasks),
 		NextID: data.NextID,
 	}
 	s.saved = true
@@ -29,17 +27,14 @@ func (s *MemoryStorage) Save(data TaskManagerData) error {
 }
 
 func (s *MemoryStorage) Load() (TaskManagerData, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
 
 	if !s.saved {
 		return TaskManagerData{}, ErrNoSavedData
 	}
-	copiedTasks := make([]Task, len(s.data.Tasks))
-	copy(copiedTasks, s.data.Tasks)
-
-	data := TaskManagerData{
-		Tasks:  copiedTasks,
+	return TaskManagerData{
+		Tasks:  copyTasks(s.data.Tasks),
 		NextID: s.data.NextID,
-	}
-
-	return data, nil
+	}, nil
 }
