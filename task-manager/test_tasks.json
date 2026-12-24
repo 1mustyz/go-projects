@@ -1,0 +1,19 @@
+{
+ "tasks": [
+  {
+   "id": 1,
+   "title": "Learn Go",
+   "description": "Practice dependency injection",
+   "completed": true,
+   "priority": "HIGH"
+  },
+  {
+   "id": 2,
+   "title": "Learn testing",
+   "description": "Practice storage interfaces",
+   "completed": false,
+   "priority": "MEDIUM"
+  }
+ ],
+ "next_id": 3
+}

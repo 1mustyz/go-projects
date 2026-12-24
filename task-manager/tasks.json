@@ -1,0 +1,19 @@
+{
+ "tasks": [
+  {
+   "id": 1,
+   "title": "Learn Go packages",
+   "description": "Practice package organization",
+   "completed": true,
+   "priority": "HIGH"
+  },
+  {
+   "id": 2,
+   "title": "Learn Go interfaces",
+   "description": "Prepare for the next stage",
+   "completed": false,
+   "priority": "MEDIUM"
+  }
+ ],
+ "next_id": 3
+}

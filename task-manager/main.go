@@ -3,266 +3,176 @@ package main
 import (
 	"errors"
 	"fmt"
-	"strings"
+	"os"
+	"strconv"
 )
 
-type Task struct {
-	ID          int
-	Title       string
-	Description string
-	Completed   bool
-	Priority    string
-}
+func ParseCommand(args []string) (string, []string, error) {
+	// Your implementation
 
-const (
-	PriorityLow    = "LOW"
-	PriorityMedium = "MEDIUM"
-	PriorityHigh   = "HIGH"
-)
-
-// This variable keeps tracks of task ID as we keep creating new once
-var nextID = 1
-
-// List of task using slice
-var tasks []Task
-
-// function to add new task
-func AddTask(title, description, priority string) (Task, error) {
-	// errTitle := ValidateTitle(title)
-	// errPriority := ValidatePriority(priority)
-
-	// if errTitle != nil {
-	// 	return Task{}, errTitle
-	// }
-
-	// if errPriority != nil {
-	// 	return Task{}, errPriority
-
-	// }
-
-	if err := ValidateTitle(title); err != nil {
-		return Task{}, err
+	if len(args) < 2 {
+		return "", nil, errors.New("no command provided")
 	}
 
-	if err := ValidatePriority(priority); err != nil {
-		return Task{}, err
-	}
+	command := args[1]
+	arguments := args[2:]
 
-	task := Task{
-		ID:          nextID,
-		Title:       title,
-		Description: description,
-		Completed:   false,
-		Priority:    priority,
-	}
-
-	// Add a new task
-	tasks = append(tasks, task)
-
-	// Increment task ID
-	nextID++
-
-	return task, nil
-}
-
-// List task
-func ListTasks() {
-
-	if len(tasks) == 0 {
-		fmt.Println("No task has been added yet")
-		return
-	}
-
-	for _, task := range tasks {
-		fmt.Println("ID:", task.ID)
-		fmt.Println("Title:", task.Title)
-		fmt.Println("Description:", task.Description)
-		fmt.Println("Completed:", task.Completed)
-		fmt.Println("Priority:", task.Priority)
-		fmt.Println("--------------------")
-	}
+	return command, arguments, nil
 
 }
 
-func CountTasks() int {
-	return len(tasks)
+func ParseTaskID(value string) (int, error) {
+	id, err := strconv.Atoi(value)
+
+	if err != nil {
+		return 0, fmt.Errorf("invalid task ID %q: %w", value, err)
+	}
+
+	if id < 1 {
+		return 0, errors.New("task ID must be a positive integer")
+	}
+
+	return id, nil
 }
 
-func FindTask(id int) *Task {
+func HandleAdd(args []string) error {
 
-	for i := range tasks {
-		if tasks[i].ID == id {
-			return &tasks[i]
-		}
+	if len(args) != 3 {
+		return errors.New(
+			"usage: add <title> <description> <priority>",
+		)
 	}
+	title := args[0]
+	description := args[1]
+	priority := args[2]
+
+	fmt.Println("Title:", title)
+	fmt.Println("Description:", description)
+	fmt.Println("Priority:", priority)
 
 	return nil
 
 }
 
-func CompleteTask(id int) error {
-	task := FindTask(id)
-	if task == nil {
-		return fmt.Errorf("task with ID %d not found", id)
-	}
-	task.Completed = true
+func HandleComplete(args []string) error {
 
-	return nil
-}
-
-func UncompleteTask(id int) error {
-	task := FindTask(id)
-	if task == nil {
-		return fmt.Errorf("task with ID %d not found", id)
-	}
-	task.Completed = false
-
-	return nil
-}
-
-func CountCompletedTasks() int {
-	count := 0
-
-	for _, task := range tasks {
-		if task.Completed {
-			count++
-		}
+	if len(args) != 1 {
+		return errors.New("usage: complete <id>")
 	}
 
-	return count
-}
-
-func CountPendingTasks() int {
-	count := 0
-
-	for _, task := range tasks {
-		if !task.Completed {
-			count++
-		}
-	}
-
-	return count
-}
-
-func UpdateTask(id int, title, description, priority string) error {
-	task := FindTask(id)
-
-	if task == nil {
-		return fmt.Errorf("task with ID %d not found", id)
-	}
-
-	if err := ValidateTitle(title); err != nil {
+	id, err := ParseTaskID(args[0])
+	if err != nil {
 		return err
 	}
 
-	if err := ValidatePriority(priority); err != nil {
+	fmt.Println("ID: ", id)
+
+	return nil
+}
+
+func HandleDelete(args []string) error {
+
+	if len(args) != 1 {
+		return errors.New("usage: delete <id>")
+	}
+
+	id, err := ParseTaskID(args[0])
+	if err != nil {
 		return err
 	}
 
-	task.Title = title
-	task.Description = description
-	task.Priority = priority
+	fmt.Println("Delete ID: ", id)
 
 	return nil
 }
 
-func DeleteTask(id int) error {
-
-	for i, task := range tasks {
-		if task.ID == id {
-			tasks = append(tasks[:i], tasks[i+1:]...)
-			return nil
-		}
+func HandleUncomplete(args []string) error {
+	if len(args) != 1 {
+		return errors.New("usage: uncomplete <id>")
 	}
 
-	return fmt.Errorf("task with ID %d not found", id)
-}
-
-func DeleteCompletedTask() int {
-	remaining := tasks[:0] // empty, but reuses the same array
-
-	for _, task := range tasks {
-		if !task.Completed {
-			remaining = append(remaining, task)
-		}
+	id, err := ParseTaskID(args[0])
+	if err != nil {
+		return err
 	}
 
-	count := len(tasks) - len(remaining)
-	tasks = remaining
-
-	return count
-}
-
-func FilterTasksByPriority(priority string) []Task {
-	var filter []Task
-
-	for _, task := range tasks {
-		if task.Priority == priority {
-			filter = append(filter, task)
-		}
-	}
-
-	return filter
-}
-
-func ValidateTitle(title string) error {
-	str := strings.TrimSpace(title)
-
-	if len(str) == 0 {
-		return errors.New("Title cannot be empty")
-	}
+	fmt.Println("Uncomplete ID: ", id)
 
 	return nil
 }
 
-func ValidatePriority(priority string) error {
-	if priority != PriorityHigh && priority != PriorityMedium && priority != PriorityLow {
-		return errors.New("invalid priority")
+func HandleStats(args []string) error {
+	if len(args) != 0 {
+		return errors.New("usage: stats")
 	}
 
+	fmt.Println("Displaying task statistics")
+
 	return nil
+}
+
+func HandleList(args []string) error {
+	if len(args) != 0 {
+		return errors.New("usage: list")
+	}
+
+	fmt.Println("Listing all tasks")
+
+	return nil
+}
+
+func HandleHelp(args []string) error {
+	if len(args) > 1 {
+		return errors.New("usage: zero arg required")
+	}
+
+	fmt.Println(`Task Manager CLI
+
+Available commands:
+
+  add <title> <description> <priority>
+  list
+  complete <id>
+  uncomplete <id>
+  delete <id>
+  stats
+  help`)
+
+	return nil
+}
+
+func ExecuteCommand(command string, args []string) error {
+	switch command {
+	case "add":
+		return HandleAdd(args)
+
+	case "complete":
+		return HandleComplete(args)
+
+	case "delete":
+		return HandleDelete(args)
+
+	case "uncomplete":
+		return HandleUncomplete(args)
+
+	case "stats":
+		return HandleStats(args)
+	case "help":
+		return HandleHelp(args)
+	default:
+		return fmt.Errorf("unknown command: %s", command)
+	}
 }
 
 func main() {
-	newTask, err := AddTask("", "Practice structs and slices", PriorityHigh)
-	fmt.Println("New task:", newTask, err)
+	command, arguments, err := ParseCommand(os.Args)
 
-	AddTask("Read a book", "Read 20 pages", PriorityLow)
-
-	AddTask("Build a project", "Yam", PriorityMedium)
-
-	numOfTask := CountTasks()
-	fmt.Println("number of task:", numOfTask)
-
-	task := FindTask(2)
-
-	if task != nil {
-		fmt.Println(task.Title)
-	} else {
-		fmt.Println("Task not found")
+	if err != nil {
+		fmt.Println("Error:", err)
+		return
 	}
 
-	CompleteTask(2)
-	CompleteTask(3)
-
-	completeTaskCount := CountCompletedTasks()
-	pendingTask := CountPendingTasks()
-
-	fmt.Println("Completed Task:", completeTaskCount)
-	fmt.Println("Pending Task:", pendingTask)
-
-	UpdateTask(
-		2,
-		"Read Go documentation",
-		"Study slice manipulation",
-		PriorityHigh,
-	)
-
-	filter := FilterTasksByPriority(PriorityMedium)
-	fmt.Println("Filtered Task:", filter)
-
-	fmt.Println("Validation:", ValidatePriority(PriorityHigh))
-
-	// ListTasks()
-
+	if err := ExecuteCommand(command, arguments); err != nil {
+		fmt.Println("Error:", err)
+	}
 }
